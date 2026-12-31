@@ -20,13 +20,15 @@ OMP_NUM_THREADS=2 mpirun -np 2 --hostfile hosts -x OMP_NUM_THREADS --map-by ppr:
 OMP_NUM_THREADS=1 mpirun -np 4 --hostfile hosts -x OMP_NUM_THREADS ./heat2d 2048 200
 ```
 
-## Summary Results (3-Run Means)
-| Config ($P \times T$) | $256^2$ Time (s) | $256^2$ Speed-up | $256^2$ Eff. | $2048^2$ Time (s) | $2048^2$ Speed-up | $2048^2$ Eff. |
+## Summary Results (3-Run Means, VMware Fusion 3-Node Ubuntu 24.04 ARM64 Cluster)
+| Config ($P \times T$) | $256^2$ Time (s) | $256^2$ Halo (%) | $256^2$ Speed-up | $2048^2$ Time (s) | $2048^2$ Halo (%) | $2048^2$ Speed-up |
 |---|---:|---:|---:|---:|---:|---:|
-| 1 × 1 | 0.452 | 1.00 | 1.00 | 0.783 | 1.00 | 1.00 |
-| 1 × 2 | 0.332 | 1.36 | 0.68 | 0.446 | 1.75 | 0.88 |
-| 2 × 1 | 0.284 | 1.59 | 0.80 | 0.445 | 1.76 | 0.88 |
-| 2 × 2 | 0.283 | 1.60 | 0.40 | 0.308 | 2.54 | 0.64 |
-| 4 × 1 | 0.189 | 2.39 | 0.60 | 0.300 | 2.61 | 0.65 |
+| 1 × 1 | 0.369 | 0.2% | 1.00× | 0.463 | 0.0% | 1.00× |
+| 1 × 2 | 0.215 | 0.3% | 1.72× | 0.251 | 0.0% | 1.85× |
+| 2 × 1 | 0.951 | 77.5% | 0.39× | 0.667 | 50.0% | 0.69× |
+| 2 × 2 | 1.925 | 81.4% | 0.19× | 0.357 | 20.8% | 1.30× |
+| 4 × 1 | 10.413 | 98.5% | 0.04× | 0.491 | 45.5% | 0.94× |
 
-- Verified checksums: `097916329c340139` ($256^2$, 12,000 iters) and `b884fb198387312c` ($2048^2$, 200 iters) across all 15 runs per grid.
+- **Cluster:** 3-node VMware Fusion 26.5.0 cluster (`headnode` 4 vCPUs / 4 GiB, `compute-node1` & `compute-node2` 2 vCPUs / 2 GiB each, Ubuntu Server 24.04.3 LTS ARM64, Open MPI 4.1.6, GCC 13.3.0, Slurm 23.11.4, NAT `vmnet8` `172.16.143.0/24`).
+- **Key Finding:** On real virtualised Ethernet (`vmnet8`, ~0.5 ms RTT), hybrid `2 × 2` outperforms pure MPI `4 × 1` by **5.41×** on $256^2$ (latency-bound) and **1.37×** on $2048^2$ (bandwidth-bound) by halving inter-node halo exchanges.
+- **Bit-Exact Verification:** Identical 64-bit IEEE-754 checksums `097916329c340139` ($256^2$, 12,000 steps) and `b884fb198387312c` ($2048^2$, 200 steps) across all 15 `mpirun` runs per grid plus Slurm `srun --mpi=pmix` verification.
